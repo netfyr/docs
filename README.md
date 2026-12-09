@@ -68,5 +68,5 @@ Run the checks before committing. Syncing fails on unsupported schema constraint
 
 ## License
 
-Documentation and site code: MIT. Fonts: SIL OFL 1.1. Logo artwork: all rights
-reserved. See [NOTICE](NOTICE).
+Documentation and project-owned site code: Apache-2.0. Adapted Material templates:
+MIT. Fonts: SIL OFL 1.1. Logo artwork: all rights reserved. See [NOTICE](NOTICE).
