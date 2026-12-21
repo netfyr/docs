@@ -5,5 +5,5 @@ edition = "2024"
 publish = false
 
 [dev-dependencies]
-netfyr-policy = { git = "https://github.com/netfyr/netfyr", rev = "85b66640a7101c44df6e5d7d957c1344fa870006" }
-netfyr-state = { git = "https://github.com/netfyr/netfyr", rev = "85b66640a7101c44df6e5d7d957c1344fa870006" }
+netfyr-policy = { git = "https://github.com/netfyr/netfyr", rev = "807b87d6b3056fe753177de5765f4805b8755299" }
+netfyr-state = { git = "https://github.com/netfyr/netfyr", rev = "807b87d6b3056fe753177de5765f4805b8755299" }
