@@ -5,7 +5,10 @@ description: Declare DHCP and IPv6 router-advertisement providers in netfyr poli
 # Dynamic providers
 
 A policy can declare a dynamic provider alongside static configuration.
-netfyr validates these declarations but cannot run the providers yet.
+The policy loader validates these declarations. If a selected policy declares
+a provider, even with an empty parameter map, the [engine](../reference/support.md#use-the-engine)
+rejects preview and apply with `DynamicProvider`. Remove the declaration to
+apply the static settings. Query remains available.
 
 ## DHCPv4
 
