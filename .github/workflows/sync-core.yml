@@ -1,12 +1,17 @@
 name: Update from core
 
 on:
+  repository_dispatch:
+    types: [core-updated]
   schedule:
-    - cron: "27 4 * * *"
+    - cron: "27 4 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  DOCS_SYNC_BOT_ID: ${{ vars.DOCS_SYNC_BOT_ID }}
 
 concurrency:
   group: sync-core
@@ -14,7 +19,7 @@ concurrency:
 
 jobs:
   candidate:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'netfyr/docs' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,8 +29,10 @@ jobs:
       revision: ${{ steps.source.outputs.revision }}
       base: ${{ steps.source.outputs.base }}
     steps:
+      # Treat deliveries as wake-ups. Even a delayed event checks both current tips.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,7 +101,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
+      pull-requests: read
+    outputs:
+      branch: ${{ steps.publish.outputs.branch }}
+      head: ${{ steps.publish.outputs.head }}
+      body: ${{ steps.publish.outputs.body }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,7 +121,8 @@ jobs:
         run: |
           python3 scripts/prepare_sync_pr.py --candidate "$RUNNER_TEMP/core-update" \
             --revision "$CORE_REVISION" --body-file "$RUNNER_TEMP/core-update.md"
-      - name: Open update PR
+      - name: Publish update branch
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -134,10 +146,77 @@ jobs:
           gh auth setup-git
           if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
             git fetch origin "refs/heads/$branch"
-            git diff --exit-code HEAD FETCH_HEAD
+            if [ "$(git show -s --format=%P FETCH_HEAD)" != "$DOCS_BASE" ] ||
+               [ "$(git rev-parse 'FETCH_HEAD^{tree}')" != "$(git rev-parse 'HEAD^{tree}')" ]; then
+              echo "The existing update branch differs from the validated candidate or base."
+              exit 1
+            fi
+            head=$(git rev-parse FETCH_HEAD)
           else
             git push origin "HEAD:refs/heads/$branch"
+            head=$(git rev-parse HEAD)
           fi
-          gh pr create --base main --head "$branch" \
-            --title "Update configuration reference from core ${CORE_REVISION:0:12}" \
-            --body-file "$RUNNER_TEMP/core-update.md"
+          {
+            echo "branch=$branch"
+            echo "head=$head"
+            jq -Rsr '"body=" + tojson' "$RUNNER_TEMP/core-update.md"
+          } >> "$GITHUB_OUTPUT"
+
+  open:
+    needs: [candidate, propose]
+    if: needs.propose.outputs.branch != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: docs-sync
+      deployment: false
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      # Only this job can authenticate as the App. It never checks out code.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        if: vars.DOCS_SYNC_APP_CLIENT_ID != ''
+        id: app
+        with:
+          client-id: ${{ vars.DOCS_SYNC_APP_CLIENT_ID }}
+          permission-pull-requests: write
+      - name: Open update PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CORE_REVISION: ${{ needs.candidate.outputs.revision }}
+          DOCS_BASE: ${{ needs.candidate.outputs.base }}
+          BRANCH: ${{ needs.propose.outputs.branch }}
+          HEAD_SHA: ${{ needs.propose.outputs.head }}
+          BODY: ${{ fromJSON(needs.propose.outputs.body) }}
+          APP_CLIENT_ID: ${{ vars.DOCS_SYNC_APP_CLIENT_ID }}
+          BOT_ID: ${{ env.DOCS_SYNC_BOT_ID }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          if [ "$BRANCH" != "docs/core-$CORE_REVISION-$DOCS_BASE" ]; then
+            echo "Unexpected update branch."
+            exit 1
+          fi
+          if [ -n "$APP_CLIENT_ID$BOT_ID$APP_TOKEN" ]; then
+            if [ -z "$APP_CLIENT_ID" ] || [ -z "$APP_TOKEN" ] || [ -z "$APP_SLUG" ] || [ -z "$BOT_ID" ]; then
+              echo "Configure both DOCS_SYNC_APP_CLIENT_ID and DOCS_SYNC_BOT_ID."
+              exit 1
+            fi
+            author=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
+            if [ "$author" != "$BOT_ID" ]; then
+              echo "The authenticated App does not match DOCS_SYNC_BOT_ID."
+              exit 1
+            fi
+          fi
+          current=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha)
+          if [ "$current" != "$DOCS_BASE" ] || [ "$head" != "$HEAD_SHA" ]; then
+            echo "Docs main or the update branch changed. Run this workflow again."
+            exit 1
+          fi
+          GH_TOKEN="${APP_TOKEN:-$GH_TOKEN}" gh api "repos/$GH_REPO/pulls" \
+            -f base=main -f head="$BRANCH" -f body="$BODY" \
+            -f title="Update configuration reference from core ${CORE_REVISION:0:12}" \
+            --jq .html_url
