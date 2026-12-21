@@ -65,7 +65,8 @@ Policy names must be unique within a loaded file or directory. Two files named
 name. Give them explicit names or use different filenames.
 
 Directory loading includes `.yaml` and `.yml` files in subdirectories, in lexical
-path order. It skips hidden files, hidden directories, and symbolic links.
+path order. It follows symbolic links to files and skips hidden entries and
+symbolic links to directories.
 
 Different policies may select the same interface. The loader keeps their
 contributions separate. [Reconciliation](reconciliation.md) then combines the
@@ -90,12 +91,12 @@ The search path determines which definitions to load; `priority` determines
 which values win when those policies disagree.
 
 Duplicate names within one tier are errors. The loader checks every tier, so an
-invalid policy still fails the load even if a higher tier overrides it. It skips
-missing paths and paths that are not directories. Errors reading an existing
-directory fail the load.
+invalid policy still fails the load even if a higher tier overrides it. Missing
+roots are skipped. An existing root must be a readable directory.
 
-Applications must call `load_policy_tiers` to use the search path. Saving a file
-there does not trigger a reload or apply it to the network.
+The [engine](../reference/support.md#use-the-engine) reads these directories
+by default on each preview and apply. Saving a file there does not trigger
+a reload or apply it to the network.
 
 ## Reuse observed state
 

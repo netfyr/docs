@@ -27,8 +27,8 @@ addresses. Other policies can still contribute addresses because netfyr combines
 their lists before comparing the result with the observed state.
 
 Changing the primary address or reordering addresses within a group can require
-removing and re-adding that group's addresses. Review the operations in the plan;
-this can interrupt traffic using those addresses.
+removing and re-adding that group's addresses. Review the plan before applying
+it because a rebuild can interrupt traffic using those addresses.
 
 ## Address lifetimes
 
@@ -52,6 +52,12 @@ rejects observed peer addresses, non-global scopes, and kernel address groupings
 it cannot safely express. It also rejects a rebuild that would lose flags it
 cannot restore on an address you want to keep. A policy that only changes the MTU
 can omit the address list and leave those addresses alone.
+
+For [partial updates](reconciliation.md#partial-updates), the Linux backend
+rejects changes that could delete a configured route or flush a permanent ARP
+entry when removing the last IPv4 address. It also rejects a finite preferred
+lifetime with an infinite valid lifetime because Linux would make both
+lifetimes infinite.
 
 The IPv4 schema has no gateway, route or DNS fields yet.
 See [dynamic providers](providers.md) for DHCP declarations and

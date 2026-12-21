@@ -8,10 +8,10 @@ description: Configure Linux network interfaces with netfyr YAML policies.
 A netfyr policy selects one or more interfaces and describes their configuration
 in YAML.
 
-The Rust libraries load and validate policies, combine their settings, and plan
-changes against the current network state. The Linux backend can query existing
-Ethernet and veth interfaces, change their MTU, bring them up or down, and manage
-their IPv4 addresses.
+The [Rust engine](reference/support.md#use-the-engine) can query the current
+network namespace, preview changes and apply static policies. On existing
+Ethernet and veth interfaces, it can change the MTU, bring the interface up
+or down and manage its IPv4 addresses.
 
 The command-line tool is still in development. See
 [current support](reference/support.md) for the available library operations

@@ -39,12 +39,18 @@ can fail the load even when another tier overrides their policies.
 
 ## Backend reports
 
+For `EngineError::BackendDryRun` or `EngineError::BackendApply`, inspect the
+report in the error. It preserves the available operation results even when
+the overall request failed.
+
 | Report | Next step |
 | --- | --- |
 | `UnsupportedEntityType` | The current backend modifies existing Ethernet and veth interfaces. Check the selected interface type. |
 | `UnsupportedOperation` | Check [supported changes](reference/support.md#supported-changes). The backend can reject an operation even when its fields pass schema validation. |
 | `PermissionDenied` | Check the caller's permissions to enter or modify the selected network namespace. A successful dry run does not prove write permission. |
-| `NotFound` or `StaleState` | Query the intended namespace again and rebuild the plan from the current interface identity and address inventory. |
+| `NamespaceMismatch` | Run the engine in the network namespace where you opened its backend. |
+| `NotFound` on query | Check the interface name in the selected namespace. An existing interface that fails another selector condition gives an empty result, as does a broader selector with no matches. |
+| `NotFound` or `StaleState` during execution | Query the intended namespace again and rebuild the plan from the current interface identity and address inventory. |
 | `ApplyFailed` | Inspect the failed operation, kernel error number, and extended acknowledgement when present. Earlier operations may have succeeded. |
 | `OutcomeUnknown` | A write may have taken effect. Query the network before retrying or attempting to undo it. |
 | `DependencyFailed` | Resolve the earlier failed or blocked operation, then query and rebuild the plan. Independent operations may already have succeeded. |
