@@ -113,7 +113,7 @@ dependencies = [
 [[package]]
 name = "netfyr-policy"
 version = "0.1.0"
-source = "git+https://github.com/netfyr/netfyr?rev=807b87d6b3056fe753177de5765f4805b8755299#807b87d6b3056fe753177de5765f4805b8755299"
+source = "git+https://github.com/netfyr/netfyr?rev=d1ec7922347eb1def6d658bb596bddfeb8089a7f#d1ec7922347eb1def6d658bb596bddfeb8089a7f"
 dependencies = [
  "indexmap",
  "netfyr-state",
@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "netfyr-state"
 version = "0.1.0"
-source = "git+https://github.com/netfyr/netfyr?rev=807b87d6b3056fe753177de5765f4805b8755299#807b87d6b3056fe753177de5765f4805b8755299"
+source = "git+https://github.com/netfyr/netfyr?rev=d1ec7922347eb1def6d658bb596bddfeb8089a7f#d1ec7922347eb1def6d658bb596bddfeb8089a7f"
 dependencies = [
  "indexmap",
  "serde",

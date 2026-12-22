@@ -60,4 +60,4 @@ Unlisted fields are rejected in this schema fragment.
 
 [Download ipv4 schema](schemas/ipv4.json)
 
-Source: [netfyr `807b87d6b305`](https://github.com/netfyr/netfyr/tree/807b87d6b3056fe753177de5765f4805b8755299/crates/netfyr-state/schemas).
+Source: [netfyr `d1ec7922347e`](https://github.com/netfyr/netfyr/tree/d1ec7922347eb1def6d658bb596bddfeb8089a7f/crates/netfyr-state/schemas).
