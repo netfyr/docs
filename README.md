@@ -4,6 +4,13 @@
 
 ## Preview
 
+Anyone with write access can post `/preview` by itself on an open, non-draft
+PR. It refreshes automated previews or builds the current commit for PRs
+that only add or edit Markdown guides and YAML examples. New guide commits
+need a new request. Wait 10 minutes after each result on the same PR.
+
+To preview locally, start MkDocs from the repository root.
+
 ```sh
 python3.13 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements.txt
